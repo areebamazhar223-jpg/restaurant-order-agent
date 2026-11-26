@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chili & Cream — Order Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FFF3E6; --paper:#FFFAF3; --chili:#C8372D; --chili-dark:#9E2A22;
+    --blush:#F7D6CF; --espresso:#2B1A15; --muted:#8A6F66; --line:#EBD3C4;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--espresso);
+    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .app{width:100%;max-width:980px;height:min(86vh,720px);display:grid;
+    grid-template-columns:290px 1fr;background:var(--paper);border:2px solid var(--espresso);
+    border-radius:28px;overflow:hidden;box-shadow:10px 10px 0 var(--chili)}
+  aside{background:var(--espresso);color:var(--cream);padding:26px 22px;display:flex;flex-direction:column;gap:18px;overflow:auto}
+  .brand{font-family:'Fraunces',serif;font-size:30px;line-height:1}
+  .brand i{color:var(--blush)}
+  .tag{font-size:12px;color:var(--blush);letter-spacing:.14em;text-transform:uppercase}
+  .items{display:flex;flex-direction:column;gap:10px}
+  .item{display:flex;justify-content:space-between;align-items:baseline;
+    border-bottom:1px dashed #6b4a40;padding-bottom:8px;cursor:pointer;transition:.2s}
+  .item:hover{color:var(--blush);transform:translateX(4px)}
+  .item b{font-family:'Fraunces',serif;font-size:19px;text-transform:capitalize;font-weight:600}
+  .item span{font-weight:700;color:var(--blush)}
+  .hint{font-size:12px;color:#b9958a;margin-top:auto}
+  main{display:flex;flex-direction:column;min-height:0}
+  header{padding:18px 24px;border-bottom:2px solid var(--line);display:flex;align-items:center;gap:12px}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--chili);box-shadow:0 0 0 4px var(--blush)}
+  header h2{font-family:'Fraunces',serif;font-size:22px}
+  #chat{flex:1;overflow:auto;padding:22px 24px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+  .row{display:flex;flex-direction:column;max-width:78%}
+  .row.me{align-self:flex-end;align-items:flex-end}
+  .bubble{padding:12px 16px;border-radius:18px;line-height:1.5;white-space:pre-wrap;font-size:15px}
+  .bot .bubble{background:var(--blush);border-bottom-left-radius:4px}
+  .me .bubble{background:var(--chili);color:#fff;border-bottom-right-radius:4px}
+  .badge{font-size:11px;margin-top:5px;color:var(--muted);letter-spacing:.04em}
+  .typing .bubble{display:flex;gap:5px;padding:14px 18px}
+  .typing i{width:7px;height:7px;border-radius:50%;background:var(--chili);animation:b 1s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+  .chips{padding:0 24px 10px;display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border:1.5px solid var(--espresso);background:transparent;color:var(--espresso);
+    padding:7px 13px;border-radius:999px;font:500 13px 'DM Sans';cursor:pointer;transition:.15s}
+  .chip:hover{background:var(--espresso);color:var(--cream)}
+  form{display:flex;gap:10px;padding:14px 24px 22px}
+  input{flex:1;padding:14px 18px;border:2px solid var(--espresso);border-radius:999px;
+    background:#fff;font:15px 'DM Sans';outline:none}
+  input:focus{border-color:var(--chili)}
+  button.send{background:var(--chili);color:#fff;border:2px solid var(--espresso);border-radius:999px;
+    padding:0 24px;font:700 15px 'DM Sans';cursor:pointer;box-shadow:3px 3px 0 var(--espresso);transition:.12s}
+  button.send:active{transform:translate(3px,3px);box-shadow:none}
+  button.send:disabled{opacity:.5}
+  @media(max-width:760px){
+    .app{grid-template-columns:1fr;height:92vh;box-shadow:6px 6px 0 var(--chili)}
+    aside{display:none}.row{max-width:90%}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div><div class="brand">Chili <i>&</i><br>Cream</div><div class="tag">Order Agent</div></div>
+    <div class="items" id="menu"></div>
+    <div class="hint">Kisi item par click karein, order likhne wali jagah par aa jayega.</div>
+  </aside>
+
+  <main>
+    <header><div class="dot"></div><h2>Aaj kya khana pasand karenge?</h2></header>
+    <div id="chat"></div>
+    <div class="chips">
+      <button class="chip" data-q="menu dikhayein">Menu dikhayein</button>
+      <button class="chip" data-q="2 burger aur 1 fries ka order kar dein">2 burger + fries</button>
+      <button class="chip" data-q="pizza ki qeemat kya hai?">Pizza ki qeemat</button>
+    </div>
+    <form id="form">
+      <input id="input" placeholder="Yahan likhein... (maslan: 1 pizza order karein)" autocomplete="off">
+      <button class="send" id="send">Bhejein</button>
+    </form>
+  </main>
+</div>
+
+<script>
+// Netlify par Render ka URL use hoga, baaki jagah (local/Render) same server
+const API = location.hostname.endsWith('netlify.app')
+  ? 'https://YAHAN-RENDER-URL.onrender.com'
+  : '';
+
+const sid = crypto.randomUUID();
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+const send = document.getElementById('send');
+
+function add(text, who, tools){
+  const row = document.createElement('div');
+  row.className = 'row ' + who;
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  b.textContent = text;           // textContent = safe
+  row.appendChild(b);
+  if (tools && tools.length){
+    const t = document.createElement('div');
+    t.className = 'badge';
+    t.textContent = '⚙ tools: ' + tools.join(', ');
+    row.appendChild(t);
+  }
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+  return row;
+}
+
+function typing(){
+  const row = document.createElement('div');
+  row.className = 'row bot typing';
+  row.innerHTML = '<div class="bubble"><i></i><i></i><i></i></div>';
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+  return row;
+}
+
+async function ask(text){
+  if (!text.trim()) return;
+  add(text, 'me');
+  input.value = ''; send.disabled = true;
+  const t = typing();
+  try{
+    const r = await fetch(API + '/chat', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({session_id: sid, message: text})
+    });
+    const d = await r.json();
+    t.remove();
+    add(d.reply || 'Kuch masla ho gaya, dobara koshish karein.', 'bot', d.tools);
+  }catch(e){
+    t.remove();
+    add('Server se rabta nahi ho saka. Meharbani karke dobara koshish karein.', 'bot');
+  }
+  send.disabled = false; input.focus();
+}
+
+document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => ask(c.dataset.q));
+
+fetch(API + '/menu').then(r => r.json()).then(m => {
+  const box = document.getElementById('menu');
+  Object.entries(m).forEach(([name, price]) => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.innerHTML = '<b></b><span></span>';
+    d.querySelector('b').textContent = name;
+    d.querySelector('span').textContent = 'Rs. ' + price;
+    d.onclick = () => { input.value = '1 ' + name + ' order karein'; input.focus(); };
+    box.appendChild(d);
+  });
+});
+
+add('Assalam-o-Alaikum! Menu dekhein, ya seedha apna order likhein. 🌶', 'bot');
+</script>
+</body>
+</html>
